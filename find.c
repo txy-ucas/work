@@ -3,59 +3,60 @@
 #include "user/user.h"
 #include "kernel/fs.h"
 #include "kernel/fcntl.h"
-void find (char * path,char* file_name){
-    int fd=open(path,O_RDONLY);
+void find(char * path ,char * file_name){
     char buf[512];
-    char* p=buf;
-    strcpy(p,path);
-    p+=strlen(path);
-    *(p++)='/';
-    struct stat st;
+    int fd;
+    if((fd=open(path,O_RDONLY))<0){
+        fprintf(2,"error");
+        return;
+    };
     struct dirent de;
-    while(read (fd,&de,sizeof(de))==sizeof(de)){
-        if (de.inum==0){
+    struct stat st;
+    int n;
+    char * p=buf;
+    strcpy(buf,path);
+    p+=strlen(path);
+    *p='/';
+    p++;
+    while(read(fd,&de,sizeof(de))==sizeof(de)){
+        if(de.inum==0){
             continue;
         }
-        strcpy(p,de.name);
-        
-        
-            if(stat(buf,&st)<0){
-                continue;
-            }
-            else{
-                switch (st.type){
-                    case T_DEVICE:
-                        break;
+        memmove(p,de.name,sizeof(de.name));
+        *(p+sizeof(de.name))='\0';
+        if((n=stat(buf,&st))!=0){
+            continue;
+        }ß
+        switch (st.type){
+            case T_DEVICE:
+            case T_FILE:
+                    if(strcmp(p,file_name)==0){  
+                        fprintf(1,"%s\n",buf);
+                    }
+                    break;
                     
-                    case T_FILE:
+            case T_DIR:
+                    if((strcmp(p,".")==0)||(strcmp(p,"..")==0)){
+                        continue;
+                    } 
                     if(strcmp(de.name,file_name)==0){
-                        fprintf(1,"%s\n",buf);}
-                        break;
-                    
-                    
-                    case T_DIR:
-                        if(!((strcmp(de.name,".")==0)||(strcmp(de.name,"..")==0))){
-                        
-                        
-                        find(buf,file_name);
-                        break;
-                        }
-                        
-                    
-                }
-            }
-        
+                        fprintf(1,"%s\n",buf);
+                    }
+                                     
+                    find(buf,file_name);
+                    break;
+        }
     }
     close(fd);
 }
-int main(int argc, char * argv[]){
-    char buf [512]={'.'};
+int main(int argc,char* argv[]){
     if (argc!=2){
         fprintf(2,"error\n");
         exit(-1);
     }
     else{
-        find(buf,argv[1]);
+        find(".",argv[1]);
         exit(0);
     }
+
 }
